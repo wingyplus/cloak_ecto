@@ -41,9 +41,10 @@ defmodule Cloak.Ecto.Type do
         {:ok, nil}
       end
 
+      # before_encrypt/1 returns :error when it can't encode the value.
       def dump(value) do
         with {:ok, value} <- cast(value),
-             value <- before_encrypt(value),
+             value when value != :error <- before_encrypt(value),
              {:ok, value} <- encrypt(value) do
           {:ok, value}
         else

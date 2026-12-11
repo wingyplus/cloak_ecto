@@ -166,4 +166,18 @@ defmodule Cloak.Ecto.BinaryTest do
       assert {:ok, "VALUE"} == Cloak.Ecto.TestVault.decrypt(ciphertext)
     end
   end
+
+  defmodule RejectingField do
+    use Cloak.Ecto.Binary, vault: Cloak.Ecto.TestVault
+
+    def before_encrypt("reject"), do: :error
+    def before_encrypt(value), do: value
+  end
+
+  describe "before_encrypt/1 returning :error" do
+    test "makes dump/1 return :error" do
+      assert :error == RejectingField.dump("reject")
+      assert {:ok, _ciphertext} = RejectingField.dump("accept")
+    end
+  end
 end

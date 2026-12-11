@@ -62,3 +62,5 @@ move a vault from upstream Cloak, follow its
   Before, they failed with a `MatchError`.
 - `Cloak.Ecto.SHA256.cast/1` returns `:error` for values that can't become a
   string, such as maps and tuples. Before, it raised.
+- `dump/1` returns `:error` when a type's `before_encrypt/1` returns `:error`.
+  Before, it passed `:error` to the cipher, which raised.
