@@ -43,6 +43,18 @@ defmodule Cloak.Ecto.MigrateTest do
     Application.delete_env(:cloak_ecto, :cloak_schemas)
   end
 
+  test "raises error if a module given on the command line does not exist" do
+    for {args, name} <- [
+          {["-r", "Cloak.Ecto.NoSuchRepo", "-s", "Cloak.Ecto.TestUser"], "Cloak.Ecto.NoSuchRepo"},
+          {["-r", "Cloak.Ecto.TestRepo", "-s", "Cloak.Ecto.NoSuchSchema"],
+           "Cloak.Ecto.NoSuchSchema"}
+        ] do
+      assert_raise Mix.Error, ~r/could not find module #{name}/, fn ->
+        Mix.Task.rerun("cloak.migrate.ecto", args)
+      end
+    end
+  end
+
   test "raises error if called with incorrect arguments" do
     bad_args = [
       [],

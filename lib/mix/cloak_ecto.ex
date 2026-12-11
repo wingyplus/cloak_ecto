@@ -75,7 +75,15 @@ defmodule Mix.Cloak.Ecto do
 
   defp valid?(_config), do: false
 
+  # Module.concat/1 rather than String.to_existing_atom/1: a module's atom
+  # may not exist yet when nothing has loaded the module.
   defp to_module(name) do
-    String.to_existing_atom("Elixir." <> name)
+    module = Module.concat([name])
+
+    unless Code.ensure_loaded?(module) do
+      raise Mix.Error, "could not find module #{name}"
+    end
+
+    module
   end
 end
