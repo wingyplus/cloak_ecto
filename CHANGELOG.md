@@ -31,6 +31,11 @@ move a vault from upstream Cloak, follow its
 
 ### Changed
 
+- `mix cloak.migrate.ecto` takes `--batch-size`, `--max-concurrency` and
+  `--timeout`, so you can keep it within your repo's connection pool. A row
+  that takes longer than the timeout, 5 seconds by default, is reported as
+  failed instead of crashing the run. The task also rejects unknown options
+  instead of ignoring them.
 - `Cloak.Ecto.PBKDF2` derives keys with Erlang's built-in
   `:crypto.pbkdf2_hmac/5`. It no longer needs the `:pbkdf2` library, which you
   can remove from your dependencies, and it is always defined.

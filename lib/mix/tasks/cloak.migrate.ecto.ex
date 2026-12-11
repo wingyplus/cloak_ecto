@@ -106,6 +106,16 @@ defmodule Mix.Tasks.Cloak.Migrate.Ecto do
   run:
 
       mix cloak.migrate.ecto
+
+  ## Options
+
+    * `--batch-size` - how many primary keys to read per query. Defaults to
+      100.
+    * `--max-concurrency` - how many rows to migrate at once. Each one holds
+      a database connection, so keep this below your repo's `:pool_size`.
+      Defaults to the number of schedulers, `System.schedulers_online/0`.
+    * `--timeout` - how many milliseconds one row may take, including waiting
+      for its lock, before it counts as failed. Defaults to 5000.
   """
 
   use Mix.Task
@@ -116,16 +126,42 @@ defmodule Mix.Tasks.Cloak.Migrate.Ecto do
 
   @doc false
   def run(args) do
+    opts = parse_opts!(args)
     Mix.Task.run("app.start", [])
     configs = Mix.Cloak.Ecto.parse_config(args)
 
     for {_app, config} <- configs,
         schema <- config.schemas do
       Mix.shell().info("Migrating #{yellow()}#{inspect(schema)}#{reset()}...")
-      Migrator.migrate(config.repo, schema)
+      Migrator.migrate(config.repo, schema, opts)
       Mix.shell().info(green() <> "Migration complete!" <> reset())
     end
 
     :ok
+  end
+
+  @switches [
+    repo: :string,
+    schema: :string,
+    batch_size: :integer,
+    max_concurrency: :integer,
+    timeout: :integer
+  ]
+
+  defp parse_opts!(args) do
+    {opts, _argv, invalid} =
+      OptionParser.parse(args, aliases: [r: :repo, s: :schema], strict: @switches)
+
+    for {switch, _value} <- invalid do
+      Mix.raise("invalid option or value: #{switch}")
+    end
+
+    opts = Keyword.take(opts, [:batch_size, :max_concurrency, :timeout])
+
+    for {key, value} <- opts, value <= 0 do
+      Mix.raise("--#{String.replace(to_string(key), "_", "-")} must be a positive integer")
+    end
+
+    opts
   end
 end

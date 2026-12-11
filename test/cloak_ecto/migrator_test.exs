@@ -10,11 +10,13 @@ defmodule Cloak.Ecto.MigratorTest do
 
   @email "test@email.com"
 
-  # Raises when it re-encrypts the plaintext "fail", to make one row fail.
+  # Raises when it re-encrypts the plaintext "fail", and takes a second to
+  # re-encrypt "slow", to make one row fail.
   defmodule FailingBinary do
     use Cloak.Ecto.Binary, vault: Cloak.Ecto.TestVault
 
     def before_encrypt("fail"), do: raise("cannot encrypt")
+    def before_encrypt("slow"), do: Process.sleep(1_000) && "slow"
     def before_encrypt(value), do: value
   end
 
@@ -145,6 +147,48 @@ defmodule Cloak.Ecto.MigratorTest do
 
       email = Repo.one(from(u in "users", where: u.id == ^failing.id, select: u.email))
       assert {:ok, "fail"} = decrypt(email, :secondary), "the failed row changed"
+    end
+  end
+
+  describe ".migrate/3 options" do
+    test ":batch_size pages through the table in batches of that size" do
+      users = for i <- 1..5, do: Factory.create_user("#{i}@email.com")
+
+      assert :ok == Migrator.migrate(Repo, User, batch_size: 1, max_concurrency: 1)
+
+      for user <- users do
+        email = Repo.one(from(u in "users", where: u.id == ^user.id, select: u.email))
+        assert {:ok, _plaintext} = decrypt(email, :default), "user #{user.id} was not migrated"
+      end
+    end
+
+    test ":timeout fails the rows that take longer" do
+      Factory.create_user("a@email.com")
+      slow = Factory.create_user("slow")
+
+      capture_log(fn ->
+        error =
+          assert_raise Cloak.Ecto.MigrationError, fn ->
+            Migrator.migrate(Repo, FailingUser, timeout: 100)
+          end
+
+        assert [{id, :timeout}] = error.failures
+        assert id == slow.id
+      end)
+    end
+
+    test "raises ArgumentError for invalid options" do
+      for opts <- [
+            [batch_size: 0],
+            [max_concurrency: -1],
+            [timeout: 0],
+            [timeout: "5000"],
+            [unknown: 1]
+          ] do
+        assert_raise ArgumentError, fn -> Migrator.migrate(Repo, User, opts) end
+      end
+
+      assert :ok == Migrator.migrate(Repo, User, timeout: :infinity)
     end
   end
 

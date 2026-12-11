@@ -92,6 +92,40 @@ defmodule Cloak.Ecto.MigrateTest do
     assert {:ok, "Title"} == decrypt_default(Repo.one(from(p in "posts", select: p.title)))
   end
 
+  test "accepts --batch-size, --max-concurrency and --timeout", %{user: user} do
+    capture_io(fn ->
+      Mix.Task.rerun("cloak.migrate.ecto", [
+        "-r",
+        "Cloak.Ecto.TestRepo",
+        "-s",
+        "Cloak.Ecto.TestUser",
+        "--batch-size",
+        "1",
+        "--max-concurrency",
+        "2",
+        "--timeout",
+        "10000"
+      ])
+    end)
+
+    assert {:ok, "test@email.com"} == decrypt_default(user_email(user))
+  end
+
+  test "raises error for an invalid option or value" do
+    base = ["-r", "Cloak.Ecto.TestRepo", "-s", "Cloak.Ecto.TestUser"]
+
+    for {extra, message} <- [
+          {["--timeout", "soon"], ~r/invalid option or value: --timeout/},
+          {["--batch-size", "0"], ~r/--batch-size must be a positive integer/},
+          {["--max-concurrency", "-1"], ~r/--max-concurrency must be a positive integer/},
+          {["--schem", "Cloak.Ecto.TestUser"], ~r/invalid option or value: --schem/}
+        ] do
+      assert_raise Mix.Error, message, fn ->
+        Mix.Task.rerun("cloak.migrate.ecto", base ++ extra)
+      end
+    end
+  end
+
   test "raises error if a module given on the command line does not exist" do
     for {args, name} <- [
           {["-r", "Cloak.Ecto.NoSuchRepo", "-s", "Cloak.Ecto.TestUser"], "Cloak.Ecto.NoSuchRepo"},
