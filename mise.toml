@@ -1,0 +1,30 @@
+[settings]
+experimental = true
+
+[tools]
+elixir = "1.20.5"
+erlang = "29.2"
+
+[daemons.postgres]
+preset = "postgres"
+version = "18"
+# Start the per-worktree range away from 5432, which a system Postgres or VM often holds.
+port = { auto = true, base = 55432 }
+options.database = "cloak_ecto_test"
+
+[tasks.setup]
+description = "Install Hex if it is missing"
+run = "mix local.hex --force --if-missing"
+
+[tasks.test]
+description = "Check formatting, then compile and run the tests with warnings as errors"
+depends = ["setup"]
+# Starts Postgres and exports DATABASE_URL, which test/support/repo.ex reads.
+daemons = ["postgres"]
+env = { MIX_ENV = "test" }
+run = [
+  "mix format --check-formatted",
+  # mix test --warnings-as-errors only fails on warnings in test files.
+  "mix compile --warnings-as-errors",
+  "mix test --warnings-as-errors",
+]

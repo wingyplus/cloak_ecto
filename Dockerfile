@@ -1,4 +1,4 @@
-FROM hexpm/elixir:1.16.2-erlang-26.1.2-alpine-3.16.9
+FROM hexpm/elixir:1.20.5-erlang-29.2-alpine-3.24.4
 
 RUN apk --update add postgresql-client
 RUN apk add git

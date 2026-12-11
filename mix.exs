@@ -8,15 +8,8 @@ defmodule Cloak.Ecto.MixProject do
     [
       app: :cloak_ecto,
       version: @version,
-      elixir: "~> 1.7",
+      elixir: "~> 1.20",
       start_permanent: Mix.env() == :prod,
-      test_coverage: [tool: ExCoveralls],
-      preferred_cli_env: [
-        coveralls: :test,
-        "coveralls.detail": :test,
-        "coveralls.post": :test,
-        "coveralls.html": :test
-      ],
       source_url: @source_url,
       description: "Encrypted fields for Ecto",
       package: package(),
@@ -38,7 +31,7 @@ defmodule Cloak.Ecto.MixProject do
 
   defp deps do
     [
-      {:cloak, "~> 1.1.1"},
+      {:cloak, github: "wingyplus/cloak", branch: "main"},
       {:ecto, "~> 3.0"},
       # Must use a forked version of pbkdf2 to support Erlang 24. Because Hex only
       # allows hex packages to be dependencies, this dep cannot be listed as an
@@ -47,12 +40,10 @@ defmodule Cloak.Ecto.MixProject do
       # See https://github.com/basho/erlang-pbkdf2/pull/12
       {:pbkdf2, "~> 2.0", github: "miniclip/erlang-pbkdf2", only: [:dev, :test]},
       {:ex_doc, ">= 0.0.0", only: :dev},
-      {:excoveralls, ">= 0.0.0", only: :test},
       {:castore, "~> 1.0", only: :test},
       {:ecto_sql, ">= 0.0.0", only: [:dev, :test]},
       {:postgrex, ">= 0.0.0", only: [:dev, :test]},
-      {:jason, ">= 0.0.0", only: [:dev, :test]},
-      {:inch_ex, ">= 0.0.0", only: :test}
+      {:jason, ">= 0.0.0", only: [:dev, :test]}
     ]
   end
 
