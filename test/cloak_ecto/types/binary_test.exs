@@ -148,4 +148,22 @@ defmodule Cloak.Ecto.BinaryTest do
       end
     end
   end
+
+  defmodule UpcaseField do
+    use Cloak.Ecto.Binary, vault: Cloak.Ecto.TestVault
+
+    # Overrides cast/1 itself, as types written before cast_value/1 do.
+    def cast(value) when is_binary(value), do: {:ok, String.upcase(value)}
+    def cast(_value), do: :error
+  end
+
+  describe "overriding cast/1" do
+    test "still works, and dump/1 uses the override" do
+      assert {:ok, "VALUE"} == UpcaseField.cast("value")
+      assert :error == UpcaseField.cast(123)
+
+      {:ok, ciphertext} = UpcaseField.dump("value")
+      assert {:ok, "VALUE"} == Cloak.Ecto.TestVault.decrypt(ciphertext)
+    end
+  end
 end

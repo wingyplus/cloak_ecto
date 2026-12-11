@@ -42,13 +42,7 @@ defmodule Cloak.Ecto.Map do
     quote location: :keep do
       use Cloak.Ecto.Type, unquote(opts)
 
-      def cast(closure) when is_function(closure, 0) do
-        cast(closure.())
-      end
-
-      def cast(value) do
-        Ecto.Type.cast(:map, value)
-      end
+      def cast_value(value), do: Ecto.Type.cast(:map, value)
 
       def before_encrypt(value) do
         JSON.encode!(value)

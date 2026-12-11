@@ -27,8 +27,13 @@ defmodule Cloak.Ecto.Type do
       end
 
       def cast(value) do
-        {:ok, value}
+        cast_value(value)
       end
+
+      # Casts a value that is neither nil nor a closure. Types override this
+      # instead of cast/1, so they don't each have to unwrap closures.
+      @doc false
+      def cast_value(value), do: {:ok, value}
 
       @doc false
       @impl Ecto.Type
@@ -96,6 +101,7 @@ defmodule Cloak.Ecto.Type do
       defoverridable after_decrypt: 1,
                      before_encrypt: 1,
                      cast: 1,
+                     cast_value: 1,
                      dump: 1,
                      embed_as: 1,
                      equal?: 2,

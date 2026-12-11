@@ -30,13 +30,7 @@ defmodule Cloak.Ecto.Integer do
     quote do
       use Cloak.Ecto.Type, unquote(opts)
 
-      def cast(closure) when is_function(closure, 0) do
-        cast(closure.())
-      end
-
-      def cast(value) do
-        Ecto.Type.cast(:integer, value)
-      end
+      def cast_value(value), do: Ecto.Type.cast(:integer, value)
 
       def after_decrypt(value) do
         case Integer.parse(value) do
