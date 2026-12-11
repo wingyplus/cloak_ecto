@@ -33,12 +33,6 @@ defmodule Cloak.Ecto.MixProject do
     [
       {:cloak, github: "wingyplus/cloak", branch: "main"},
       {:ecto, "~> 3.0"},
-      # Must use a forked version of pbkdf2 to support Erlang 24. Because Hex only
-      # allows hex packages to be dependencies, this dep cannot be listed as an
-      # optional dependency anymore.
-      #
-      # See https://github.com/basho/erlang-pbkdf2/pull/12
-      {:pbkdf2, "~> 2.0", github: "miniclip/erlang-pbkdf2", only: [:dev, :test]},
       {:ex_doc, ">= 0.0.0", only: :dev},
       {:ecto_sql, ">= 0.0.0", only: [:dev, :test]},
       {:postgrex, ">= 0.0.0", only: [:dev, :test]}
