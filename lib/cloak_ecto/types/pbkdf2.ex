@@ -167,7 +167,7 @@ defmodule Cloak.Ecto.PBKDF2 do
       @impl Ecto.Type
       def load(value), do: {:ok, value}
 
-      defoverridable init: 1, type: 0, cast: 1, dump: 1, load: 1
+      defoverridable init: 1, type: 0, cast: 1, dump: 1, load: 1, embed_as: 1, equal?: 2
 
       defp build_config do
         config =

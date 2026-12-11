@@ -190,4 +190,27 @@ defmodule Cloak.Ecto.PBKDF2Test do
                    end
     end
   end
+
+  defmodule OverridingField do
+    use Cloak.Ecto.PBKDF2, otp_app: :cloak_ecto
+
+    @impl Ecto.Type
+    def embed_as(_format), do: :dump
+
+    @impl Ecto.Type
+    def equal?(term1, term2), do: String.downcase(term1) == String.downcase(term2)
+  end
+
+  describe "embed_as/1 and equal?/2" do
+    test "default to embedding as itself and comparing values directly" do
+      assert :self == Field.embed_as(:json)
+      assert Field.equal?("a", "a")
+      refute Field.equal?("a", "A")
+    end
+
+    test "can be overridden" do
+      assert :dump == OverridingField.embed_as(:json)
+      assert OverridingField.equal?("a", "A")
+    end
+  end
 end

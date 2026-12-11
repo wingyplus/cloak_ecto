@@ -64,3 +64,5 @@ move a vault from upstream Cloak, follow its
   string, such as maps and tuples. Before, it raised.
 - `dump/1` returns `:error` when a type's `before_encrypt/1` returns `:error`.
   Before, it passed `:error` to the cipher, which raised.
+- A `Cloak.Ecto.PBKDF2` type can override `embed_as/1` and `equal?/2`, as a
+  `Cloak.Ecto.HMAC` type can. Before, an override never ran.
