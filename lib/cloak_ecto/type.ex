@@ -27,8 +27,13 @@ defmodule Cloak.Ecto.Type do
       end
 
       def cast(value) do
-        {:ok, value}
+        cast_value(value)
       end
+
+      # Casts a value that is neither nil nor a closure. Types override this
+      # instead of cast/1, so they don't each have to unwrap closures.
+      @doc false
+      def cast_value(value), do: {:ok, value}
 
       @doc false
       @impl Ecto.Type
@@ -36,9 +41,10 @@ defmodule Cloak.Ecto.Type do
         {:ok, nil}
       end
 
+      # before_encrypt/1 returns :error when it can't encode the value.
       def dump(value) do
         with {:ok, value} <- cast(value),
-             value <- before_encrypt(value),
+             value when value != :error <- before_encrypt(value),
              {:ok, value} <- encrypt(value) do
           {:ok, value}
         else
@@ -72,10 +78,10 @@ defmodule Cloak.Ecto.Type do
         {:ok, nil}
       end
 
+      # after_decrypt/1 returns :error when the plaintext does not parse.
       def load(value) do
-        with {:ok, value} <- decrypt(value) do
-          value = after_decrypt(value)
-
+        with {:ok, value} <- decrypt(value),
+             value when value != :error <- after_decrypt(value) do
           if unquote(closure) do
             {:ok, fn -> value end}
           else
@@ -96,6 +102,7 @@ defmodule Cloak.Ecto.Type do
       defoverridable after_decrypt: 1,
                      before_encrypt: 1,
                      cast: 1,
+                     cast_value: 1,
                      dump: 1,
                      embed_as: 1,
                      equal?: 2,

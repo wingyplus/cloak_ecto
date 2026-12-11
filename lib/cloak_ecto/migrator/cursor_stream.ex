@@ -4,7 +4,7 @@ defmodule Cloak.Ecto.Migrator.CursorStream do
   # with an Ecto.Schema.
   #
   # By default, uses the primary key as the cursor. Users can specify a
-  # custom list of cursor fields using the Cloak.CustomCursor behaviour.
+  # custom list of cursor fields using the Cloak.Ecto.CustomCursor behaviour.
 
   import Ecto.Query
 
@@ -24,21 +24,29 @@ defmodule Cloak.Ecto.Migrator.CursorStream do
           |> select(^select_fields)
           |> order_by(^cursor_fields)
 
-        cursor_record =
-          query
-          |> first()
-          |> repo.one()
-
-        %{
-          results: [Map.get(cursor_record, primary_key)],
+        config = %{
+          results: [],
           repo: repo,
           schema: schema,
           query: query,
-          cursor: Map.take(cursor_record, cursor_fields),
+          cursor: nil,
           cursor_fields: cursor_fields,
           primary_key: primary_key,
           limit: limit
         }
+
+        # An empty table has no first row, and leaves the cursor nil.
+        case query |> first() |> repo.one() do
+          nil ->
+            config
+
+          record ->
+            %{
+              config
+              | results: [Map.get(record, primary_key)],
+                cursor: Map.take(record, cursor_fields)
+            }
+        end
       end,
       &next/1,
       fn _config -> :ok end
@@ -83,18 +91,29 @@ defmodule Cloak.Ecto.Migrator.CursorStream do
     end
   end
 
+  # Selects the rows that come after the cursor in the query's sort order,
+  # comparing the cursor fields as one tuple. For [a, b] that is:
+  #
+  #     a > ^a OR (a = ^a AND b > ^b)
+  #
+  # Filtering each field on its own (a > ^a AND b > ^b) would skip every row
+  # that sorts later on a but lower on b.
   defp query_by_cursor(config) do
-    Enum.reduce(config.cursor_fields, config.query, fn field, query ->
-      cursor_filter(query, field, config.schema.__schema__(:type, field), config.cursor[field])
-    end)
+    where(config.query, ^after_cursor(config.cursor_fields, config.cursor))
   end
 
-  defp cursor_filter(query, field, type, value)
-       when type in [:utc_datetime, :naive_datetime, :date, :time] do
-    where(query, [s], field(s, ^field) >= ^value)
+  defp after_cursor([field], cursor) do
+    value = cursor[field]
+    dynamic([s], field(s, ^field) > ^value)
   end
 
-  defp cursor_filter(query, field, _type, value) do
-    where(query, [s], field(s, ^field) > ^value)
+  defp after_cursor([field | rest], cursor) do
+    value = cursor[field]
+
+    dynamic(
+      [s],
+      field(s, ^field) > ^value or
+        (field(s, ^field) == ^value and ^after_cursor(rest, cursor))
+    )
   end
 end

@@ -30,22 +30,17 @@ defmodule Cloak.Ecto.IntegerList do
     quote location: :keep do
       use Cloak.Ecto.Type, unquote(opts)
 
-      alias Cloak.Config
-
-      def cast(closure) when is_function(closure, 0) do
-        cast(closure.())
-      end
-
-      def cast(value) do
-        Ecto.Type.cast({:array, :integer}, value)
-      end
+      def cast_value(value), do: Ecto.Type.cast({:array, :integer}, value)
 
       def before_encrypt(value) do
         JSON.encode!(value)
       end
 
       def after_decrypt(json) do
-        JSON.decode!(json)
+        case JSON.decode(json) do
+          {:ok, value} -> value
+          _error -> :error
+        end
       end
     end
   end

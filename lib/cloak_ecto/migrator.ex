@@ -6,24 +6,62 @@ defmodule Cloak.Ecto.Migrator do
   alias Ecto.Changeset
   alias Cloak.Ecto.Migrator.CursorStream
 
-  def migrate(repo, schema) when is_atom(repo) and is_atom(schema) do
+  @defaults [batch_size: 100, timeout: 5_000]
+
+  # Options:
+  #
+  #   * :batch_size - primary keys to read per query, default 100
+  #   * :max_concurrency - rows to migrate at once, default
+  #     System.schedulers_online/0
+  #   * :timeout - milliseconds, or :infinity, that one row may take before
+  #     it counts as failed, default 5_000
+  def migrate(repo, schema, opts \\ []) when is_atom(repo) and is_atom(schema) do
     validate(repo, schema)
-
-    [primary_key | _] = schema.__schema__(:primary_key)
-
-    case repo.aggregate(schema, :count, primary_key) do
-      0 -> :ok
-      _ -> migrate_schema_with_data(repo, schema)
-    end
+    opts = validate_opts!(opts)
+    migrate_rows(repo, schema, opts)
   end
 
-  defp migrate_schema_with_data(repo, schema) do
+  # Migrates every row, then raises if any failed.
+  defp migrate_rows(repo, schema, opts) do
     fields = cloak_fields(schema)
 
-    repo
-    |> CursorStream.new(schema, 100)
-    |> Task.async_stream(&migrate_row(&1, repo, schema, fields))
-    |> Stream.run()
+    failures =
+      repo
+      |> CursorStream.new(schema, opts[:batch_size])
+      |> run_each(&migrate_row(&1, repo, schema, fields), opts)
+
+    if failures != [] do
+      raise Cloak.Ecto.MigrationError, schema: schema, failures: failures
+    end
+
+    :ok
+  end
+
+  # Calls fun on each input, :max_concurrency at a time, and returns an
+  # {input, reason} tuple for each call that returned {:error, reason},
+  # raised, exited or took longer than :timeout. Each call runs in an
+  # unlinked task, so one failing call can't stop the others, nor crash the
+  # caller before it can say which inputs failed.
+  @doc false
+  def run_each(inputs, fun, opts) do
+    {:ok, supervisor} = Task.Supervisor.start_link()
+
+    try do
+      supervisor
+      |> Task.Supervisor.async_stream_nolink(inputs, &{&1, fun.(&1)},
+        max_concurrency: opts[:max_concurrency],
+        timeout: opts[:timeout],
+        on_timeout: :kill_task,
+        zip_input_on_exit: true
+      )
+      |> Enum.flat_map(fn
+        {:ok, {input, {:error, reason}}} -> [{input, reason}]
+        {:ok, {_input, _result}} -> []
+        {:exit, {input, reason}} -> [{input, reason}]
+      end)
+    after
+      Supervisor.stop(supervisor)
+    end
   end
 
   defp migrate_row(id, repo, schema, fields) do
@@ -40,9 +78,10 @@ defmodule Cloak.Ecto.Migrator do
           :noop
 
         row ->
-          row
-          |> force_changes(fields)
-          |> repo.update()
+          case row |> force_changes(fields) |> repo.update() do
+            {:ok, _row} -> :ok
+            {:error, changeset} -> repo.rollback(changeset)
+          end
       end
     end)
   end
@@ -97,6 +136,31 @@ defmodule Cloak.Ecto.Migrator do
 
   defp cloak_field?({_field, _type}) do
     false
+  end
+
+  defp validate_opts!(opts) do
+    opts =
+      @defaults
+      |> Keyword.put(:max_concurrency, System.schedulers_online())
+      |> Keyword.merge(opts)
+
+    for {key, value} <- opts do
+      valid? =
+        case key do
+          :timeout -> value == :infinity or (is_integer(value) and value > 0)
+          key when key in [:batch_size, :max_concurrency] -> is_integer(value) and value > 0
+          _unknown -> raise ArgumentError, "unknown option #{inspect(key)}"
+        end
+
+      unless valid? do
+        expected =
+          if key == :timeout, do: "a positive integer or :infinity", else: "a positive integer"
+
+        raise ArgumentError, "#{inspect(key)} must be #{expected}, got: #{inspect(value)}"
+      end
+    end
+
+    opts
   end
 
   defp validate(repo, schema) do

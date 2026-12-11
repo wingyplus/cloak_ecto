@@ -36,8 +36,7 @@ defmodule Cloak.Ecto.DateTest do
 
   test ".dump encrypts the value" do
     {:ok, ciphertext} = Field.dump(~D[2017-01-05])
-    assert ciphertext != ~D[2017-01-05]
-    assert ciphertext != "2017-01-05"
+    assert {:ok, "2017-01-05"} == Cloak.Ecto.TestVault.decrypt(ciphertext)
   end
 
   test ".load decrypts an encrypted value" do
@@ -45,10 +44,23 @@ defmodule Cloak.Ecto.DateTest do
     assert {:ok, ~D[2017-01-05]} = Field.load(ciphertext)
   end
 
+  test ".load returns :error when the plaintext is not a date" do
+    ciphertext = Cloak.Ecto.TestVault.encrypt!("not a date")
+    assert :error == Field.load(ciphertext)
+    assert :error == ClosureField.load(ciphertext)
+  end
+
   test ".load with closure option wraps decrypted value" do
     {:ok, ciphertext} = ClosureField.dump(~D[2017-01-05])
     assert {:ok, closure} = ClosureField.load(ciphertext)
     assert is_function(closure, 0)
     assert ~D[2017-01-05] = closure.()
+  end
+
+  test ".load reverses .dump at the ends of the year range" do
+    for date <- [~D[0001-01-01], ~D[9999-12-31], ~D[2024-02-29]] do
+      {:ok, ciphertext} = Field.dump(date)
+      assert {:ok, ^date} = Field.load(ciphertext)
+    end
   end
 end

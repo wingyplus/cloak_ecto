@@ -2,9 +2,9 @@ defmodule Cloak.Ecto.Factory do
   @moduledoc false
 
   @doc """
-  Creates a user.
+  Creates a user, with its email encrypted by the :secondary cipher.
   """
-  def create_user(email) do
+  def create_user(email, attrs \\ %{}) do
     email = Cloak.Ecto.TestVault.encrypt!(email, :secondary)
     {:ok, email_hash} = Cloak.Ecto.Hashed.HMAC.dump(email)
 
@@ -19,8 +19,9 @@ defmodule Cloak.Ecto.Factory do
             inserted_at: DateTime.utc_now(),
             updated_at: DateTime.utc_now()
           }
+          |> Map.merge(attrs)
         ],
-        returning: [:id, :name, :email, :email_hash]
+        returning: [:id, :name, :email, :email_hash, :status]
       )
 
     user

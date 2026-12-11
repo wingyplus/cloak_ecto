@@ -48,8 +48,7 @@ defmodule Cloak.Ecto.NaiveDateTimeTest do
 
   test ".dump encrypts the value" do
     {:ok, ciphertext} = Field.dump(~N[2017-01-05 12:00:00])
-    assert ciphertext != ~N[2017-01-05 12:00:00]
-    assert ciphertext != "2017-01-05 12:00:00"
+    assert {:ok, "2017-01-05 12:00:00"} == Cloak.Ecto.TestVault.decrypt(ciphertext)
   end
 
   test ".load decrypts an encrypted value" do
@@ -57,10 +56,22 @@ defmodule Cloak.Ecto.NaiveDateTimeTest do
     assert {:ok, ~N[2017-01-05 12:00:00]} = Field.load(ciphertext)
   end
 
+  test ".load returns :error when the plaintext is not a naive datetime" do
+    ciphertext = Cloak.Ecto.TestVault.encrypt!("not a naive datetime")
+    assert :error == Field.load(ciphertext)
+    assert :error == ClosureField.load(ciphertext)
+  end
+
   test ".load with closure option wraps decrypted value" do
     {:ok, ciphertext} = ClosureField.dump(~N[2017-01-05 12:00:00])
     assert {:ok, closure} = ClosureField.load(ciphertext)
     assert is_function(closure, 0)
     assert ~N[2017-01-05 12:00:00] = closure.()
+  end
+
+  # The type casts with Ecto's :naive_datetime, which has second precision.
+  test ".dump drops microseconds" do
+    {:ok, ciphertext} = Field.dump(~N[2017-01-05 12:00:00.123456])
+    assert {:ok, ~N[2017-01-05 12:00:00]} == Field.load(ciphertext)
   end
 end

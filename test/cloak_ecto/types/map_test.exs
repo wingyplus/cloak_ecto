@@ -37,7 +37,7 @@ defmodule Cloak.Ecto.MapTest do
   test ".dump encrypts the map" do
     {:ok, ciphertext} = Field.dump(@map)
     assert is_binary(ciphertext)
-    assert ciphertext != @map
+    assert {:ok, ~s({"key":"value"})} == Cloak.Ecto.TestVault.decrypt(ciphertext)
   end
 
   test ".load decrypts the map" do
@@ -45,10 +45,27 @@ defmodule Cloak.Ecto.MapTest do
     assert {:ok, @map} = Field.load(ciphertext)
   end
 
+  test ".load returns :error when the plaintext is not JSON" do
+    for plaintext <- ["not JSON", "12abc", ""] do
+      ciphertext = Cloak.Ecto.TestVault.encrypt!(plaintext)
+      assert :error == Field.load(ciphertext)
+    end
+  end
+
   test ".load with closure option wraps decrypted value" do
     {:ok, ciphertext} = ClosureField.dump(@map)
     assert {:ok, closure} = ClosureField.load(ciphertext)
     assert is_function(closure, 0)
     assert @map = closure.()
+  end
+
+  test ".load reverses .dump for an empty map" do
+    {:ok, ciphertext} = Field.dump(%{})
+    assert {:ok, %{}} == Field.load(ciphertext)
+  end
+
+  test ".load returns string keys for atom keys, including nested maps" do
+    {:ok, ciphertext} = Field.dump(%{hello: %{nested: [1, "two"]}})
+    assert {:ok, %{"hello" => %{"nested" => [1, "two"]}}} == Field.load(ciphertext)
   end
 end

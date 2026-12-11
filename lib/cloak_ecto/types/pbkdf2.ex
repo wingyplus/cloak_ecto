@@ -4,7 +4,7 @@ defmodule Cloak.Ecto.PBKDF2 do
   [PBKDF2](https://en.wikipedia.org/wiki/PBKDF2).
 
   PBKDF2 is **more secure** than `Cloak.Ecto.HMAC` and
-  `Cloak.Fields.SHA256` because it uses [key
+  `Cloak.Ecto.SHA256` because it uses [key
   stretching](https://en.wikipedia.org/wiki/Key_stretching) to increase the
   amount of time to compute hashes. This slows down brute-force attacks.
 
@@ -84,7 +84,7 @@ defmodule Cloak.Ecto.PBKDF2 do
       user = Repo.get_by(User, email_hash: "user@email.com")
   """
 
-  @typedoc "Digest algorithms supported by Cloak.Field.PBKDF2"
+  @typedoc "Digest algorithms supported by Cloak.Ecto.PBKDF2"
   @type algorithms :: :sha | :sha224 | :sha256 | :sha384 | :sha512
 
   @doc """
@@ -167,13 +167,14 @@ defmodule Cloak.Ecto.PBKDF2 do
       @impl Ecto.Type
       def load(value), do: {:ok, value}
 
-      defoverridable init: 1, type: 0, cast: 1, dump: 1, load: 1
+      defoverridable init: 1, type: 0, cast: 1, dump: 1, load: 1, embed_as: 1, equal?: 2
 
       defp build_config do
-        {:ok, config} =
-          unquote(otp_app)
-          |> Application.get_env(__MODULE__, [])
-          |> init()
+        config =
+          Cloak.Ecto.InitResult.unwrap!(
+            __MODULE__,
+            unquote(otp_app) |> Application.get_env(__MODULE__, []) |> init()
+          )
 
         validate_config(config)
       end

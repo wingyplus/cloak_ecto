@@ -54,9 +54,16 @@ defmodule Cloak.Ecto.SHA256 do
     {:ok, nil}
   end
 
-  @impl Ecto.Type
+  def cast(value) when is_binary(value) do
+    {:ok, value}
+  end
+
+  # Anything with a String.Chars implementation, such as numbers and atoms.
   def cast(value) do
     {:ok, to_string(value)}
+  rescue
+    # No String.Chars implementation, or a list that isn't chardata.
+    _error in [Protocol.UndefinedError, ArgumentError] -> :error
   end
 
   @doc false

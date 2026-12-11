@@ -22,7 +22,10 @@ defmodule Cloak.Ecto.CustomCursor do
   requirements:
 
   - Each column must contain sortable values
-  - Each column must be comparable using the `>` operator
+  - Each column must be comparable using the `>` and `=` operators
+  - No column may be `NULL` in any row. A comparison with `NULL` is never
+    true, so the migration would skip those rows and leave them encrypted
+    with the old key. Declare the columns `NOT NULL`.
   - The combined value of the columns must be unique in the table
 
   ## Example
@@ -36,7 +39,7 @@ defmodule Cloak.Ecto.CustomCursor do
           # ...
         end
 
-        @impl Cloak.CustomCursor
+        @impl Cloak.Ecto.CustomCursor
         def __cloak_cursor_fields__ do
           [:sequential_id, :inserted_at]
         end
