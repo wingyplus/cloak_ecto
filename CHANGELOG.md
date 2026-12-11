@@ -38,3 +38,13 @@ move a vault from upstream Cloak, follow its
 ### Fixed
 
 - Cloak.Ecto compiles without warnings on Elixir 1.20.
+- `mix cloak.migrate.ecto` migrates every row of a schema that defines more
+  than one cursor field with `Cloak.Ecto.CustomCursor`. Before, it skipped
+  the rows that sort later on one field but lower on a later one, and left
+  them encrypted with the old key. If you rotated keys with a custom cursor,
+  run the task again before you retire the old key.
+- `load/1` returns `:error` when a decrypted value does not parse. Before, the
+  date and time types loaded the atom `:error` into the field, and the
+  number and JSON types raised.
+- `mix cloak.migrate.ecto -r` and `-s` raise a `Mix.Error` naming a module
+  they can't find, and accept modules that are not loaded yet.
