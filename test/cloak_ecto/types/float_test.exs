@@ -54,4 +54,11 @@ defmodule Cloak.Ecto.FloatTest do
     assert is_function(closure, 0)
     assert 1.0 = closure.()
   end
+
+  test ".load reverses .dump for zero, negative and exponent floats" do
+    for value <- [0.0, -1.5, 1.0e20, 1.0e-20] do
+      {:ok, ciphertext} = Field.dump(value)
+      assert {:ok, ^value} = Field.load(ciphertext)
+    end
+  end
 end

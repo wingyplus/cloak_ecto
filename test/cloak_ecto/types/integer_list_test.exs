@@ -60,4 +60,11 @@ defmodule Cloak.Ecto.IntegerListTest do
     assert is_function(closure, 0)
     assert @list = closure.()
   end
+
+  test ".load reverses .dump for empty lists and big integers" do
+    for value <- [[], [-1, 0, 2 ** 80]] do
+      {:ok, ciphertext} = Field.dump(value)
+      assert {:ok, ^value} = Field.load(ciphertext)
+    end
+  end
 end

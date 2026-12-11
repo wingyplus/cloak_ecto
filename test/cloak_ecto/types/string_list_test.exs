@@ -63,4 +63,11 @@ defmodule Cloak.Ecto.StringListTest do
     assert is_function(closure, 0)
     assert @list = closure.()
   end
+
+  test ".load reverses .dump for empty lists and strings" do
+    for value <- [[], ["", "ünïcödé"]] do
+      {:ok, ciphertext} = Field.dump(value)
+      assert {:ok, ^value} = Field.load(ciphertext)
+    end
+  end
 end

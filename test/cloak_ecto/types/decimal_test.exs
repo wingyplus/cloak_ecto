@@ -54,4 +54,11 @@ defmodule Cloak.Ecto.DecimalTest do
     assert is_function(closure, 0)
     assert Decimal.from_float(1.0) == closure.()
   end
+
+  test ".load reverses .dump for decimals, keeping their precision" do
+    for value <- [Decimal.new("1.10"), Decimal.new("-0.001"), Decimal.new("1E+3")] do
+      {:ok, ciphertext} = Field.dump(value)
+      assert {:ok, ^value} = Field.load(ciphertext)
+    end
+  end
 end

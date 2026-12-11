@@ -52,4 +52,11 @@ defmodule Cloak.Ecto.IntegerTest do
     assert is_function(closure, 0)
     assert 100 = closure.()
   end
+
+  test ".load reverses .dump for zero, negative and big integers" do
+    for value <- [0, -100, 2 ** 80, -(2 ** 80)] do
+      {:ok, ciphertext} = Field.dump(value)
+      assert {:ok, ^value} = Field.load(ciphertext)
+    end
+  end
 end

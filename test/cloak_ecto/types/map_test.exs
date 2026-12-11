@@ -58,4 +58,14 @@ defmodule Cloak.Ecto.MapTest do
     assert is_function(closure, 0)
     assert @map = closure.()
   end
+
+  test ".load reverses .dump for an empty map" do
+    {:ok, ciphertext} = Field.dump(%{})
+    assert {:ok, %{}} == Field.load(ciphertext)
+  end
+
+  test ".load returns string keys for atom keys, including nested maps" do
+    {:ok, ciphertext} = Field.dump(%{hello: %{nested: [1, "two"]}})
+    assert {:ok, %{"hello" => %{"nested" => [1, "two"]}}} == Field.load(ciphertext)
+  end
 end
