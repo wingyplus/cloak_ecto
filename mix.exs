@@ -2,7 +2,7 @@ defmodule Cloak.Ecto.MixProject do
   use Mix.Project
 
   @version "1.3.0"
-  @source_url "https://github.com/danielberkompas/cloak_ecto"
+  @source_url "https://github.com/wingyplus/cloak_ecto"
 
   def project do
     [
@@ -42,10 +42,10 @@ defmodule Cloak.Ecto.MixProject do
   defp package do
     [
       files: ["lib", "mix.exs", "README.md", "CHANGELOG.md", "LICENSE"],
-      maintainers: ["Daniel Berkompas"],
+      maintainers: ["Thanabodee Charoenpiriyakij"],
       licenses: ["MIT"],
       links: %{
-        "GitHub" => "https://github.com/danielberkompas/cloak_ecto"
+        "GitHub" => @source_url
       }
     ]
   end

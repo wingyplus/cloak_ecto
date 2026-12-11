@@ -2,10 +2,10 @@
 [![Hex Version](http://img.shields.io/hexpm/v/cloak_ecto.svg)](https://hex.pm/packages/cloak_ecto)
 [![Hex Docs](https://img.shields.io/badge/hex-docs-lightgreen.svg)](https://hexdocs.pm/cloak_ecto/)
 [![Total Download](https://img.shields.io/hexpm/dt/cloak_ecto.svg)](https://hex.pm/packages/cloak_ecto)
-[![Last Updated](https://img.shields.io/github/last-commit/danielberkompas/cloak_ecto.svg)](https://github.com/danielberkompas/cloak_ecto/commits/master)
+[![Last Updated](https://img.shields.io/github/last-commit/wingyplus/cloak_ecto.svg)](https://github.com/wingyplus/cloak_ecto/commits/main)
 
 Easily encrypt fields in your [Ecto](https://github.com/elixir-ecto/ecto)
-schemas. Relies on [Cloak](https://github.com/danielberkompas/cloak) for
+schemas. Relies on [Cloak](https://github.com/wingyplus/cloak) for
 encryption.
 
 - [Hex Documentation](https://hexdocs.pm/cloak_ecto)
@@ -97,16 +97,23 @@ If you want to use `Cloak` without Ecto, see
 
 ## Local Development
 
-To develop this library locally, you will need to install the correct version
-of Elixir and Postgres. The easiest way to set everything up is with Docker
-and [docker-compose](https://docs.docker.com/compose/):
+To develop this library locally, you will need Elixir, Erlang and Postgres.
+The easiest way to set everything up is with [mise](https://mise.jdx.dev/),
+which installs the versions in `mise.toml` and runs Postgres for the tests:
 
 ```sh
 $ cd cloak_ecto
-# Runs the bin/test script in the context of Docker
-$ docker-compose run code bin/test
+$ mise install
+# Starts Postgres, checks formatting, and runs the tests with warnings as errors:
+$ mise run test
+# Stops Postgres when you are done:
+$ mise daemons stop
+```
+
+You can also use Docker and [docker-compose](https://docs.docker.com/compose/):
+
+```sh
+$ docker-compose run code mix test
 # To access a terminal with mix, use this command:
 $ docker-compose run code bash
-# Run any command of your choosing:
-root@234098234oij:/app# mix docs
 ```
