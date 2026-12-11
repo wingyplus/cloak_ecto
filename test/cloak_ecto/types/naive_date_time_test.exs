@@ -57,6 +57,12 @@ defmodule Cloak.Ecto.NaiveDateTimeTest do
     assert {:ok, ~N[2017-01-05 12:00:00]} = Field.load(ciphertext)
   end
 
+  test ".load returns :error when the plaintext is not a naive datetime" do
+    ciphertext = Cloak.Ecto.TestVault.encrypt!("not a naive datetime")
+    assert :error == Field.load(ciphertext)
+    assert :error == ClosureField.load(ciphertext)
+  end
+
   test ".load with closure option wraps decrypted value" do
     {:ok, ciphertext} = ClosureField.dump(~N[2017-01-05 12:00:00])
     assert {:ok, closure} = ClosureField.load(ciphertext)
