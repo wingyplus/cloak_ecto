@@ -77,12 +77,26 @@ defmodule Cloak.Ecto.Migrator do
     false
   end
 
+  # Ecto 3.12 and later represent parameterized types as
+  # {:parameterized, {module, params}}.
+  defp cloak_field?({_field, {:parameterized, {Ecto.Embedded, %Ecto.Embedded{}}}}) do
+    false
+  end
+
+  defp cloak_field?({_field, {:parameterized, {Ecto.Enum, _params}}}) do
+    false
+  end
+
   defp cloak_field?({field, {kind, inner_type}}) when kind in [:array, :map] do
     cloak_field?({field, inner_type})
   end
 
-  defp cloak_field?({_field, type}) do
+  defp cloak_field?({_field, type}) when is_atom(type) do
     Code.ensure_loaded?(type) && function_exported?(type, :__cloak__, 0)
+  end
+
+  defp cloak_field?({_field, _type}) do
+    false
   end
 
   defp validate(repo, schema) do
