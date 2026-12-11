@@ -70,4 +70,15 @@ defmodule Cloak.Ecto.DateTimeTest do
     assert is_function(closure, 0)
     assert ^dt = closure.()
   end
+
+  # The type casts with Ecto's :utc_datetime, which has second precision.
+  test ".dump drops microseconds" do
+    {:ok, ciphertext} = Field.dump(~U[2017-01-05 12:00:00.123456Z])
+    assert {:ok, ~U[2017-01-05 12:00:00Z]} == Field.load(ciphertext)
+  end
+
+  test ".dump converts an offset to UTC" do
+    {:ok, ciphertext} = Field.dump("2017-01-05T12:00:00+07:00")
+    assert {:ok, ~U[2017-01-05 05:00:00Z]} == Field.load(ciphertext)
+  end
 end

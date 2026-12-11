@@ -60,4 +60,10 @@ defmodule Cloak.Ecto.TimeTest do
     assert is_function(closure, 0)
     assert ~T[12:00:00] = closure.()
   end
+
+  # The type casts with Ecto's :time, which has second precision.
+  test ".dump drops microseconds" do
+    {:ok, ciphertext} = Field.dump(~T[12:00:00.123456])
+    assert {:ok, ~T[12:00:00]} == Field.load(ciphertext)
+  end
 end

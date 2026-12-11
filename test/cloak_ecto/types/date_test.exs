@@ -56,4 +56,11 @@ defmodule Cloak.Ecto.DateTest do
     assert is_function(closure, 0)
     assert ~D[2017-01-05] = closure.()
   end
+
+  test ".load reverses .dump at the ends of the year range" do
+    for date <- [~D[0001-01-01], ~D[9999-12-31], ~D[2024-02-29]] do
+      {:ok, ciphertext} = Field.dump(date)
+      assert {:ok, ^date} = Field.load(ciphertext)
+    end
+  end
 end
