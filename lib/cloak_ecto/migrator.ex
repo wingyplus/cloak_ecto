@@ -21,35 +21,44 @@ defmodule Cloak.Ecto.Migrator do
     migrate_rows(repo, schema, opts)
   end
 
-  # Migrates every row, then raises if any failed. Each row runs in an
-  # unlinked task, so one failing row can't stop the others, nor crash the
-  # caller before it can say which rows failed.
+  # Migrates every row, then raises if any failed.
   defp migrate_rows(repo, schema, opts) do
     fields = cloak_fields(schema)
+
+    failures =
+      repo
+      |> CursorStream.new(schema, opts[:batch_size])
+      |> run_each(&migrate_row(&1, repo, schema, fields), opts)
+
+    if failures != [] do
+      raise Cloak.Ecto.MigrationError, schema: schema, failures: failures
+    end
+
+    :ok
+  end
+
+  # Calls fun on each input, :max_concurrency at a time, and returns an
+  # {input, reason} tuple for each call that returned {:error, reason},
+  # raised, exited or took longer than :timeout. Each call runs in an
+  # unlinked task, so one failing call can't stop the others, nor crash the
+  # caller before it can say which inputs failed.
+  @doc false
+  def run_each(inputs, fun, opts) do
     {:ok, supervisor} = Task.Supervisor.start_link()
 
     try do
-      failures =
-        supervisor
-        |> Task.Supervisor.async_stream_nolink(
-          CursorStream.new(repo, schema, opts[:batch_size]),
-          fn id -> {id, migrate_row(id, repo, schema, fields)} end,
-          max_concurrency: opts[:max_concurrency],
-          timeout: opts[:timeout],
-          on_timeout: :kill_task,
-          zip_input_on_exit: true
-        )
-        |> Enum.flat_map(fn
-          {:ok, {_id, {:ok, _result}}} -> []
-          {:ok, {id, {:error, reason}}} -> [{id, reason}]
-          {:exit, {id, reason}} -> [{id, reason}]
-        end)
-
-      if failures != [] do
-        raise Cloak.Ecto.MigrationError, schema: schema, failures: failures
-      end
-
-      :ok
+      supervisor
+      |> Task.Supervisor.async_stream_nolink(inputs, &{&1, fun.(&1)},
+        max_concurrency: opts[:max_concurrency],
+        timeout: opts[:timeout],
+        on_timeout: :kill_task,
+        zip_input_on_exit: true
+      )
+      |> Enum.flat_map(fn
+        {:ok, {input, {:error, reason}}} -> [{input, reason}]
+        {:ok, {_input, _result}} -> []
+        {:exit, {input, reason}} -> [{input, reason}]
+      end)
     after
       Supervisor.stop(supervisor)
     end

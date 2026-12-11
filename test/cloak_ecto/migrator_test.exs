@@ -10,13 +10,11 @@ defmodule Cloak.Ecto.MigratorTest do
 
   @email "test@email.com"
 
-  # Raises when it re-encrypts the plaintext "fail", and takes a second to
-  # re-encrypt "slow", to make one row fail.
+  # Raises when it re-encrypts the plaintext "fail", to make one row fail.
   defmodule FailingBinary do
     use Cloak.Ecto.Binary, vault: Cloak.Ecto.TestVault
 
     def before_encrypt("fail"), do: raise("cannot encrypt")
-    def before_encrypt("slow"), do: Process.sleep(1_000) && "slow"
     def before_encrypt(value), do: value
   end
 
@@ -162,21 +160,6 @@ defmodule Cloak.Ecto.MigratorTest do
       end
     end
 
-    test ":timeout fails the rows that take longer" do
-      Factory.create_user("a@email.com")
-      slow = Factory.create_user("slow")
-
-      capture_log(fn ->
-        error =
-          assert_raise Cloak.Ecto.MigrationError, fn ->
-            Migrator.migrate(Repo, FailingUser, timeout: 100)
-          end
-
-        assert [{id, :timeout}] = error.failures
-        assert id == slow.id
-      end)
-    end
-
     test "raises ArgumentError for invalid options" do
       for opts <- [
             [batch_size: 0],
@@ -189,6 +172,56 @@ defmodule Cloak.Ecto.MigratorTest do
       end
 
       assert :ok == Migrator.migrate(Repo, User, timeout: :infinity)
+    end
+  end
+
+  # Without a database: the test sandbox shares one connection between all
+  # processes, and killing a task that holds it, as a timeout does, would
+  # break it for the rest of the test.
+  describe ".run_each/3" do
+    @opts [max_concurrency: 3, timeout: 100]
+
+    test "returns no failures when every call succeeds" do
+      assert [] == Migrator.run_each([1, 2, 3], &{:ok, &1}, @opts)
+    end
+
+    test "returns the inputs whose calls returned {:error, reason}" do
+      fun = fn
+        2 -> {:error, :invalid}
+        input -> {:ok, input}
+      end
+
+      assert [{2, :invalid}] == Migrator.run_each([1, 2, 3], fun, @opts)
+    end
+
+    test "returns the inputs whose calls raised, and runs the others" do
+      test = self()
+
+      fun = fn
+        2 ->
+          raise "boom"
+
+        input ->
+          send(test, {:ran, input})
+          {:ok, input}
+      end
+
+      capture_log(fn ->
+        assert [{2, {%RuntimeError{message: "boom"}, _stacktrace}}] =
+                 Migrator.run_each([1, 2, 3], fun, @opts)
+      end)
+
+      assert_received {:ran, 1}
+      assert_received {:ran, 3}
+    end
+
+    test "returns the inputs whose calls took longer than :timeout" do
+      fun = fn
+        2 -> Process.sleep(1_000)
+        input -> {:ok, input}
+      end
+
+      assert [{2, :timeout}] == Migrator.run_each([1, 2, 3], fun, @opts)
     end
   end
 
