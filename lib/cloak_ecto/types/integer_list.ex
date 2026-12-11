@@ -30,8 +30,6 @@ defmodule Cloak.Ecto.IntegerList do
     quote location: :keep do
       use Cloak.Ecto.Type, unquote(opts)
 
-      alias Cloak.Config
-
       def cast(closure) when is_function(closure, 0) do
         cast(closure.())
       end

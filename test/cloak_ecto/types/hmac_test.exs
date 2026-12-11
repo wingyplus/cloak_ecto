@@ -1,8 +1,6 @@
 defmodule Cloak.Ecto.HMACTest do
   use ExUnit.Case
 
-  alias Cloak.Ecto.Crypto
-
   defmodule HMAC do
     use Cloak.Ecto.HMAC, otp_app: :cloak
 
@@ -60,7 +58,7 @@ defmodule Cloak.Ecto.HMACTest do
 
     test "hashes binaries" do
       assert {:ok, hash} = HMAC.dump("plaintext")
-      assert hash == Crypto.hmac(:sha512, "secret", "plaintext")
+      assert hash == :crypto.mac(:hmac, :sha512, "secret", "plaintext")
     end
 
     test "returns :error for all other types" do
@@ -79,7 +77,7 @@ defmodule Cloak.Ecto.HMACTest do
   describe "configuration" do
     test "reads :algorithm and :secret from the app config" do
       assert {:ok, hash} = dump_with(algorithm: :sha256, secret: "secret")
-      assert hash == Crypto.hmac(:sha256, "secret", "plaintext")
+      assert hash == :crypto.mac(:hmac, :sha256, "secret", "plaintext")
     end
 
     test "matches the RFC 4231 HMAC-SHA256 test vector" do
