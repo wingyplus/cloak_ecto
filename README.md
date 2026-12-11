@@ -76,7 +76,6 @@ See our [troubleshooting guide](/guides/how_to/troubleshooting.md) for solutions
    `:crypto` module. Cloak supports the following algorithms out of the box:
    
     - AES.GCM
-    - AES.CTR
 
 - **Encrypted Data Not Searchable**: Cloak uses random IVs for each ciphertext. This 
   means that the same value will not encrypt to the same value twice. As a result,

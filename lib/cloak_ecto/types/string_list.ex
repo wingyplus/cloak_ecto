@@ -2,13 +2,6 @@ defmodule Cloak.Ecto.StringList do
   @moduledoc """
   An `Ecto.Type` to encrypt a list of strings.
 
-  ## Configuration
-
-  You can customize the json library used for for converting lists.
-
-      config :my_app, MyApp.Vault,
-        json_library: Jason
-
   ## Migration
 
   The database field must be of type `:binary`.
@@ -29,9 +22,9 @@ defmodule Cloak.Ecto.StringList do
         field :encrypted_field, MyApp.Encrypted.StringList
       end
 
-  On encryption, the list will first be converted to JSON using the configured
-  `:json_library`, and then encrypted. On decryption, the `:json_library` will
-  be used to convert it back to a list of strings.
+  On encryption, the list will first be converted to JSON using Elixir's built-in
+  `JSON` module, and then encrypted. On decryption, `JSON` will be used to
+  convert it back to a list of strings.
   """
 
   @doc false
@@ -52,11 +45,11 @@ defmodule Cloak.Ecto.StringList do
       end
 
       def before_encrypt(value) do
-        unquote(opts[:vault]).json_library().encode!(value)
+        JSON.encode!(value)
       end
 
       def after_decrypt(json) do
-        unquote(opts[:vault]).json_library().decode!(json)
+        JSON.decode!(json)
       end
     end
   end

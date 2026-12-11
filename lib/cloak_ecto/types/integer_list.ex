@@ -2,13 +2,6 @@ defmodule Cloak.Ecto.IntegerList do
   @moduledoc """
   An `Ecto.Type` to encrypt a list of integers.
 
-  ## Configuration
-
-  You can customize the json library used for for converting the lists.
-
-      config :my_app, MyApp.Vault,
-        json_library: Jason
-
   ## Migration
 
   The database field must be of type `:binary`.
@@ -48,11 +41,11 @@ defmodule Cloak.Ecto.IntegerList do
       end
 
       def before_encrypt(value) do
-        unquote(opts[:vault]).json_library().encode!(value)
+        JSON.encode!(value)
       end
 
       def after_decrypt(json) do
-        unquote(opts[:vault]).json_library().decode!(json)
+        JSON.decode!(json)
       end
     end
   end

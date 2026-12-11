@@ -2,14 +2,6 @@ defmodule Cloak.Ecto.Map do
   @moduledoc """
   An `Ecto.Type` to encrypt maps.
 
-  ## Configuration
-
-  You can customize the json library used for for converting the maps to
-  and from JSON during encryption and decryption.
-
-      config :my_app, MyApp.Vault,
-        json_library: Jason
-
   ## Migration
 
   The database field must be of type `:binary`.
@@ -30,9 +22,9 @@ defmodule Cloak.Ecto.Map do
         field :encrypted_field, MyApp.Encrypted.Map
       end
 
-  On encryption, the map will first be converted to JSON using the configured
-  `:json_library`, and then encrypted. On decryption, the `:json_library`
-  will be used to convert it back to a map.
+  On encryption, the map will first be converted to JSON using Elixir's built-in
+  `JSON` module, and then encrypted. On decryption, `JSON` will be used to
+  convert it back to a map.
 
   This means that on decryption, atom keys will become string keys.
 
@@ -61,11 +53,11 @@ defmodule Cloak.Ecto.Map do
       end
 
       def before_encrypt(value) do
-        unquote(opts[:vault]).json_library().encode!(value)
+        JSON.encode!(value)
       end
 
       def after_decrypt(json) do
-        unquote(opts[:vault]).json_library().decode!(json)
+        JSON.decode!(json)
       end
     end
   end

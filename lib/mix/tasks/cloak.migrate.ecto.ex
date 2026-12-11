@@ -64,7 +64,7 @@ defmodule Mix.Tasks.Cloak.Migrate.Ecto do
       config :my_app, MyApp.Vault,
         ciphers: [
           default: {Cloak.Ciphers.AES.GCM, tag: "NEW", key: <<...>>},
-          retired: {Cloak.Ciphers.AES.CTR, tag: "OLD", key: <<...>>>}
+          retired: {Cloak.Ciphers.AES.GCM, tag: "OLD", key: <<...>>>}
         ]
 
       # If configuring in the `init/1` callback:
@@ -77,7 +77,7 @@ defmodule Mix.Tasks.Cloak.Migrate.Ecto do
           config =
             Keyword.put(config, :ciphers, [
               default: {Cloak.Ciphers.AES.GCM, tag: "NEW", key: <<...>>},
-              retired: {Cloak.Ciphers.AES.CTR, tag: "OLD", key: <<...>>>}
+              retired: {Cloak.Ciphers.AES.GCM, tag: "OLD", key: <<...>>>}
             ])
 
           {:ok, config}
