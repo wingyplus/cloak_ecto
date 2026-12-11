@@ -163,4 +163,31 @@ defmodule Cloak.Ecto.PBKDF2Test do
       end
     end
   end
+
+  defmodule FailingInit do
+    use Cloak.Ecto.PBKDF2, otp_app: :cloak_ecto
+
+    @impl true
+    def init(_config), do: Process.get(:init_result)
+  end
+
+  describe "init/1 failures" do
+    test "raise Cloak.InvalidConfig with the reason for {:error, reason}" do
+      Process.put(:init_result, {:error, :no_secret})
+
+      assert_raise Cloak.InvalidConfig, ~r/init\/1 failed: :no_secret/, fn ->
+        FailingInit.dump("value")
+      end
+    end
+
+    test "raise Cloak.InvalidConfig for any other return value" do
+      Process.put(:init_result, :ok)
+
+      assert_raise Cloak.InvalidConfig,
+                   ~r/must return \{:ok, config\} or \{:error, reason\}, got: :ok/,
+                   fn ->
+                     FailingInit.dump("value")
+                   end
+    end
+  end
 end

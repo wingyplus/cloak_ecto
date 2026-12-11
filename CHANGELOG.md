@@ -57,3 +57,6 @@ move a vault from upstream Cloak, follow its
   raises `Cloak.Ecto.MigrationError`, listing the rows that failed and why.
   Before, the first failure crashed the run partway through without naming
   the row, and a caller that trapped exits got `:ok` back.
+- `Cloak.Ecto.HMAC` and `Cloak.Ecto.PBKDF2` raise `Cloak.InvalidConfig` with
+  the reason when `init/1` returns `{:error, reason}`, as its callback allows.
+  Before, they failed with a `MatchError`.

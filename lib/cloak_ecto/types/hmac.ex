@@ -169,10 +169,11 @@ defmodule Cloak.Ecto.HMAC do
       defoverridable init: 1, type: 0, cast: 1, dump: 1, load: 1, embed_as: 1, equal?: 2
 
       defp build_config do
-        {:ok, config} =
-          unquote(otp_app)
-          |> Application.get_env(__MODULE__, [])
-          |> init()
+        config =
+          Cloak.Ecto.InitResult.unwrap!(
+            __MODULE__,
+            unquote(otp_app) |> Application.get_env(__MODULE__, []) |> init()
+          )
 
         validate_config(config)
       end
