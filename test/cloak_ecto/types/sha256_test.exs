@@ -14,6 +14,15 @@ defmodule Cloak.Ecto.SHA256Test do
 
     test "converts other values to binary" do
       assert {:ok, "123"} = Field.cast(123)
+      assert {:ok, "1.5"} = Field.cast(1.5)
+      assert {:ok, "atom"} = Field.cast(:atom)
+      assert {:ok, "abc"} = Field.cast(~c"abc")
+    end
+
+    test "returns :error for values that can't become a string" do
+      for invalid <- [%{}, {:tuple}, [%{}], self()] do
+        assert :error == Field.cast(invalid)
+      end
     end
   end
 

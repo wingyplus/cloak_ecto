@@ -60,3 +60,5 @@ move a vault from upstream Cloak, follow its
 - `Cloak.Ecto.HMAC` and `Cloak.Ecto.PBKDF2` raise `Cloak.InvalidConfig` with
   the reason when `init/1` returns `{:error, reason}`, as its callback allows.
   Before, they failed with a `MatchError`.
+- `Cloak.Ecto.SHA256.cast/1` returns `:error` for values that can't become a
+  string, such as maps and tuples. Before, it raised.
