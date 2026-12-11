@@ -42,7 +42,7 @@ defmodule Cloak.Ecto.StringListTest do
   test ".dump encrypts the list" do
     {:ok, ciphertext} = Field.dump(@list)
     assert is_binary(ciphertext)
-    assert ciphertext != @list
+    assert {:ok, ~s(["A","list","of","strings"])} == Cloak.Ecto.TestVault.decrypt(ciphertext)
   end
 
   test ".load decrypts the list" do

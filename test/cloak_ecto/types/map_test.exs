@@ -37,7 +37,7 @@ defmodule Cloak.Ecto.MapTest do
   test ".dump encrypts the map" do
     {:ok, ciphertext} = Field.dump(@map)
     assert is_binary(ciphertext)
-    assert ciphertext != @map
+    assert {:ok, ~s({"key":"value"})} == Cloak.Ecto.TestVault.decrypt(ciphertext)
   end
 
   test ".load decrypts the map" do

@@ -33,8 +33,7 @@ defmodule Cloak.Ecto.DecimalTest do
 
   test ".dump encrypts the value" do
     {:ok, ciphertext} = Field.dump(1.0)
-    assert ciphertext != Decimal.from_float(1.0)
-    assert ciphertext != "1.0"
+    assert {:ok, "1.0"} == Cloak.Ecto.TestVault.decrypt(ciphertext)
   end
 
   test ".load decrypts an encrypted value" do

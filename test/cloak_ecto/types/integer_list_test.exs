@@ -39,7 +39,7 @@ defmodule Cloak.Ecto.IntegerListTest do
   test ".dump encrypts the list" do
     {:ok, ciphertext} = Field.dump(@list)
     assert is_binary(ciphertext)
-    assert ciphertext != @list
+    assert {:ok, "[1,2,3,4,5]"} == Cloak.Ecto.TestVault.decrypt(ciphertext)
   end
 
   test ".load decrypts the list" do

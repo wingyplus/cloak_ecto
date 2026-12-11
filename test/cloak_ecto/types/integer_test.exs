@@ -31,8 +31,7 @@ defmodule Cloak.Ecto.IntegerTest do
 
   test ".dump encrypts the integer" do
     {:ok, ciphertext} = Field.dump(100)
-    assert ciphertext != 100
-    assert ciphertext != "100"
+    assert {:ok, "100"} == Cloak.Ecto.TestVault.decrypt(ciphertext)
   end
 
   test ".load decrypts the integer" do

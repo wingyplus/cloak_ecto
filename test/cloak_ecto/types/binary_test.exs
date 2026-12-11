@@ -44,7 +44,7 @@ defmodule Cloak.Ecto.BinaryTest do
 
     test "encrypts binaries" do
       {:ok, ciphertext} = Field.dump("value")
-      assert ciphertext != "value"
+      assert {:ok, "value"} == Cloak.Ecto.TestVault.decrypt(ciphertext)
     end
 
     test "returns :error on other types" do

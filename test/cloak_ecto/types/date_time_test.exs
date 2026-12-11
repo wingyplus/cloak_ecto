@@ -50,8 +50,7 @@ defmodule Cloak.Ecto.DateTimeTest do
 
   test ".dump encrypts the value", %{dt: dt} do
     {:ok, ciphertext} = Field.dump(dt)
-    assert ciphertext != dt
-    assert ciphertext != "2017-01-0512:00:00Z"
+    assert {:ok, "2017-01-05 12:00:00Z"} == Cloak.Ecto.TestVault.decrypt(ciphertext)
   end
 
   test ".load decrypts an encrypted value", %{dt: dt} do
