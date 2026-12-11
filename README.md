@@ -109,11 +109,3 @@ $ mise run test
 # Stops Postgres when you are done:
 $ mise daemons stop
 ```
-
-You can also use Docker and [docker-compose](https://docs.docker.com/compose/):
-
-```sh
-$ docker-compose run code mix test
-# To access a terminal with mix, use this command:
-$ docker-compose run code bash
-```
