@@ -40,6 +40,13 @@ defmodule Cloak.Ecto.IntegerTest do
     assert {:ok, 100} = Field.load(ciphertext)
   end
 
+  test ".load returns :error when the plaintext is not an integer" do
+    for plaintext <- ["not an integer", "12abc", ""] do
+      ciphertext = Cloak.Ecto.TestVault.encrypt!(plaintext)
+      assert :error == Field.load(ciphertext)
+    end
+  end
+
   test ".load with closure option wraps decrypted value" do
     {:ok, ciphertext} = ClosureField.dump(100)
     assert {:ok, closure} = ClosureField.load(ciphertext)

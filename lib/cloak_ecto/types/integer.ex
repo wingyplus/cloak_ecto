@@ -38,7 +38,12 @@ defmodule Cloak.Ecto.Integer do
         Ecto.Type.cast(:integer, value)
       end
 
-      def after_decrypt(value), do: String.to_integer(value)
+      def after_decrypt(value) do
+        case Integer.parse(value) do
+          {integer, ""} -> integer
+          _error -> :error
+        end
+      end
     end
   end
 end

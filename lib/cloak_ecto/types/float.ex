@@ -38,7 +38,12 @@ defmodule Cloak.Ecto.Float do
         Ecto.Type.cast(:float, value)
       end
 
-      def after_decrypt(value), do: String.to_float(value)
+      def after_decrypt(value) do
+        case Float.parse(value) do
+          {float, ""} -> float
+          _error -> :error
+        end
+      end
     end
   end
 end

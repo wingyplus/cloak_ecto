@@ -42,6 +42,13 @@ defmodule Cloak.Ecto.DecimalTest do
     assert {:ok, Decimal.from_float(1.0)} == Field.load(ciphertext)
   end
 
+  test ".load returns :error when the plaintext is not a decimal" do
+    for plaintext <- ["not a decimal", "12abc", ""] do
+      ciphertext = Cloak.Ecto.TestVault.encrypt!(plaintext)
+      assert :error == Field.load(ciphertext)
+    end
+  end
+
   test ".load with closure option wraps decrypted value" do
     {:ok, ciphertext} = ClosureField.dump(1.0)
     assert {:ok, closure} = ClosureField.load(ciphertext)

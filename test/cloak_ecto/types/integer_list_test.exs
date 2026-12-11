@@ -47,6 +47,13 @@ defmodule Cloak.Ecto.IntegerListTest do
     assert {:ok, @list} = Field.load(ciphertext)
   end
 
+  test ".load returns :error when the plaintext is not JSON" do
+    for plaintext <- ["not JSON", "12abc", ""] do
+      ciphertext = Cloak.Ecto.TestVault.encrypt!(plaintext)
+      assert :error == Field.load(ciphertext)
+    end
+  end
+
   test ".load with closure option wraps decrypted value" do
     {:ok, ciphertext} = ClosureField.dump(@list)
     assert {:ok, closure} = ClosureField.load(ciphertext)
