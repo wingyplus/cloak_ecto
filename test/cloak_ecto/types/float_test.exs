@@ -33,8 +33,7 @@ defmodule Cloak.Ecto.FloatTest do
 
   test ".dump encrypts the value" do
     {:ok, ciphertext} = Field.dump(1.0)
-    assert ciphertext != 1.0
-    assert ciphertext != "1.0"
+    assert {:ok, "1.0"} == Cloak.Ecto.TestVault.decrypt(ciphertext)
   end
 
   test ".load decrypts an encrypted value" do
@@ -42,10 +41,24 @@ defmodule Cloak.Ecto.FloatTest do
     assert {:ok, 1.0} = Field.load(ciphertext)
   end
 
+  test ".load returns :error when the plaintext is not a float" do
+    for plaintext <- ["not a float", "12abc", ""] do
+      ciphertext = Cloak.Ecto.TestVault.encrypt!(plaintext)
+      assert :error == Field.load(ciphertext)
+    end
+  end
+
   test ".load with closure option wraps decrypted value" do
     {:ok, ciphertext} = ClosureField.dump(1.0)
     assert {:ok, closure} = ClosureField.load(ciphertext)
     assert is_function(closure, 0)
     assert 1.0 = closure.()
+  end
+
+  test ".load reverses .dump for zero, negative and exponent floats" do
+    for value <- [0.0, -1.5, 1.0e20, 1.0e-20] do
+      {:ok, ciphertext} = Field.dump(value)
+      assert {:ok, ^value} = Field.load(ciphertext)
+    end
   end
 end

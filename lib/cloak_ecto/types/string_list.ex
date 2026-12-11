@@ -49,7 +49,10 @@ defmodule Cloak.Ecto.StringList do
       end
 
       def after_decrypt(json) do
-        JSON.decode!(json)
+        case JSON.decode(json) do
+          {:ok, value} -> value
+          _error -> :error
+        end
       end
     end
   end

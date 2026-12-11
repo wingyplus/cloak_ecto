@@ -88,7 +88,7 @@ defmodule Mix.Tasks.Cloak.Migrate.Ecto do
   to specify the schemas in your `config/config.exs`:
 
       config :my_app,
-        cloak_repo: [MyApp.Repo],
+        cloak_repo: MyApp.Repo,
         cloak_schemas: [MyApp.Schema1, MyApp.Schema2]
 
   ## Usage

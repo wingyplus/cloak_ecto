@@ -47,7 +47,10 @@ defmodule Cloak.Ecto.Decimal do
       end
 
       def after_decrypt(value) do
-        Decimal.new(value)
+        case Decimal.parse(value) do
+          {decimal, ""} -> decimal
+          _error -> :error
+        end
       end
     end
   end

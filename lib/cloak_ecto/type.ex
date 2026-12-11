@@ -72,10 +72,10 @@ defmodule Cloak.Ecto.Type do
         {:ok, nil}
       end
 
+      # after_decrypt/1 returns :error when the plaintext does not parse.
       def load(value) do
-        with {:ok, value} <- decrypt(value) do
-          value = after_decrypt(value)
-
+        with {:ok, value} <- decrypt(value),
+             value when value != :error <- after_decrypt(value) do
           if unquote(closure) do
             {:ok, fn -> value end}
           else

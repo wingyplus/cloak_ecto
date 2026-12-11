@@ -50,8 +50,7 @@ defmodule Cloak.Ecto.DateTimeTest do
 
   test ".dump encrypts the value", %{dt: dt} do
     {:ok, ciphertext} = Field.dump(dt)
-    assert ciphertext != dt
-    assert ciphertext != "2017-01-0512:00:00Z"
+    assert {:ok, "2017-01-05 12:00:00Z"} == Cloak.Ecto.TestVault.decrypt(ciphertext)
   end
 
   test ".load decrypts an encrypted value", %{dt: dt} do
@@ -59,10 +58,27 @@ defmodule Cloak.Ecto.DateTimeTest do
     assert {:ok, ^dt} = Field.load(ciphertext)
   end
 
+  test ".load returns :error when the plaintext is not a datetime" do
+    ciphertext = Cloak.Ecto.TestVault.encrypt!("not a datetime")
+    assert :error == Field.load(ciphertext)
+    assert :error == ClosureField.load(ciphertext)
+  end
+
   test ".load with closure option wraps decrypted value", %{dt: dt} do
     {:ok, ciphertext} = ClosureField.dump(dt)
     assert {:ok, closure} = ClosureField.load(ciphertext)
     assert is_function(closure, 0)
     assert ^dt = closure.()
+  end
+
+  # The type casts with Ecto's :utc_datetime, which has second precision.
+  test ".dump drops microseconds" do
+    {:ok, ciphertext} = Field.dump(~U[2017-01-05 12:00:00.123456Z])
+    assert {:ok, ~U[2017-01-05 12:00:00Z]} == Field.load(ciphertext)
+  end
+
+  test ".dump converts an offset to UTC" do
+    {:ok, ciphertext} = Field.dump("2017-01-05T12:00:00+07:00")
+    assert {:ok, ~U[2017-01-05 05:00:00Z]} == Field.load(ciphertext)
   end
 end

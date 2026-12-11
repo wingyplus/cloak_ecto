@@ -14,7 +14,7 @@ defmodule Cloak.Ecto.MigratorTest do
       Factory.create_user("#{32 |> :crypto.strong_rand_bytes() |> Base.encode16()}@email.com")
     end
 
-    [user: Factory.create_user(@email)]
+    [user: Factory.create_user(@email, %{status: "active"})]
   end
 
   defp migrate(context) do
@@ -24,7 +24,7 @@ defmodule Cloak.Ecto.MigratorTest do
       from(
         u in "users",
         where: u.id == ^context[:user].id,
-        select: [:id, :name, :email, :email_hash]
+        select: [:id, :name, :email, :email_hash, :status]
       )
       |> Repo.one()
 
@@ -41,9 +41,19 @@ defmodule Cloak.Ecto.MigratorTest do
              ":email not encrypted with default cipher"
     end
 
+    test "migrates every row" do
+      emails = Repo.all(from(u in "users", select: u.email))
+
+      assert length(emails) == 201
+
+      assert Enum.all?(emails, &match?({:ok, _}, decrypt(&1, :default))),
+             "Not all emails were migrated!"
+    end
+
     test "leaves non-encrypted fields untouched", %{user: user, updated: updated} do
       assert updated.name == user.name
       assert updated.email_hash == user.email_hash
+      assert updated.status == "active"
     end
 
     test "can decrypt full schema struct after fetch", %{user: user} do
@@ -51,6 +61,21 @@ defmodule Cloak.Ecto.MigratorTest do
       assert fetched.name == user.name
       assert fetched.email == @email
       assert fetched.email_hash == user.email_hash
+      assert fetched.status == :active
+    end
+
+    test "can run again over rows that are already migrated", %{user: user} do
+      assert :ok = Migrator.migrate(Repo, User)
+
+      email = Repo.one(from(u in "users", where: u.id == ^user.id, select: u.email))
+      assert {:ok, @email} == decrypt(email, :default)
+    end
+  end
+
+  describe ".migrate/2" do
+    test "returns :ok for an empty table" do
+      assert :ok == Migrator.migrate(Repo, User)
+      assert [] == Repo.all(User)
     end
 
     test "raises error if repo is not an Ecto.Repo" do
@@ -75,18 +100,22 @@ defmodule Cloak.Ecto.MigratorTest do
 
   describe ".migrate/2 with binary ids" do
     setup do
-      now = DateTime.utc_now()
+      now = DateTime.truncate(DateTime.utc_now(), :second)
       encrypted_title = Vault.encrypt!(@post_title, :secondary)
       encrypted_tags = Enum.map(@post_tags, &Vault.encrypt!(&1, :secondary))
 
+      # Spread the rows over 50 timestamps, so that a cursor which pages on
+      # :inserted_at as well as :id sees both ties and changes in time.
       posts =
-        for _ <- 1..500 do
+        for i <- 1..500 do
+          inserted_at = DateTime.add(now, rem(i, 50))
+
           %{
             title: encrypted_title,
             tags: encrypted_tags,
             comments: [%{author: "Daniel", body: "Comment"}],
-            inserted_at: now,
-            updated_at: now
+            inserted_at: inserted_at,
+            updated_at: inserted_at
           }
         end
 
@@ -125,6 +154,19 @@ defmodule Cloak.Ecto.MigratorTest do
         |> List.flatten()
 
       assert tags == @post_tags, "Not all tags were migrated!"
+    end
+
+    test "migrates every row when the cursor sorts by time first" do
+      Migrator.migrate(Repo, Cloak.Ecto.TestPostByTime)
+
+      titles =
+        "posts"
+        |> select([:title])
+        |> Repo.all()
+        |> Enum.map(&decrypt(&1.title, :default))
+
+      assert length(titles) == 500
+      assert Enum.uniq(titles) == [{:ok, @post_title}], "Not all titles were migrated!"
     end
   end
 
