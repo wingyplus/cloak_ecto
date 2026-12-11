@@ -18,19 +18,13 @@ defmodule Cloak.Ecto.Migrator do
   def migrate(repo, schema, opts \\ []) when is_atom(repo) and is_atom(schema) do
     validate(repo, schema)
     opts = validate_opts!(opts)
-
-    [primary_key | _] = schema.__schema__(:primary_key)
-
-    case repo.aggregate(schema, :count, primary_key) do
-      0 -> :ok
-      _ -> migrate_schema_with_data(repo, schema, opts)
-    end
+    migrate_rows(repo, schema, opts)
   end
 
   # Migrates every row, then raises if any failed. Each row runs in an
   # unlinked task, so one failing row can't stop the others, nor crash the
   # caller before it can say which rows failed.
-  defp migrate_schema_with_data(repo, schema, opts) do
+  defp migrate_rows(repo, schema, opts) do
     fields = cloak_fields(schema)
     {:ok, supervisor} = Task.Supervisor.start_link()
 

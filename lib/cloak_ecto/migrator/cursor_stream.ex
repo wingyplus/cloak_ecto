@@ -24,21 +24,29 @@ defmodule Cloak.Ecto.Migrator.CursorStream do
           |> select(^select_fields)
           |> order_by(^cursor_fields)
 
-        cursor_record =
-          query
-          |> first()
-          |> repo.one()
-
-        %{
-          results: [Map.get(cursor_record, primary_key)],
+        config = %{
+          results: [],
           repo: repo,
           schema: schema,
           query: query,
-          cursor: Map.take(cursor_record, cursor_fields),
+          cursor: nil,
           cursor_fields: cursor_fields,
           primary_key: primary_key,
           limit: limit
         }
+
+        # An empty table has no first row, and leaves the cursor nil.
+        case query |> first() |> repo.one() do
+          nil ->
+            config
+
+          record ->
+            %{
+              config
+              | results: [Map.get(record, primary_key)],
+                cursor: Map.take(record, cursor_fields)
+            }
+        end
       end,
       &next/1,
       fn _config -> :ok end
