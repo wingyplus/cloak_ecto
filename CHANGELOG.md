@@ -48,3 +48,7 @@ move a vault from upstream Cloak, follow its
   number and JSON types raised.
 - `mix cloak.migrate.ecto -r` and `-s` raise a `Mix.Error` naming a module
   they can't find, and accept modules that are not loaded yet.
+- When a row fails, `mix cloak.migrate.ecto` migrates the other rows and then
+  raises `Cloak.Ecto.MigrationError`, listing the rows that failed and why.
+  Before, the first failure crashed the run partway through without naming
+  the row, and a caller that trapped exits got `:ok` back.

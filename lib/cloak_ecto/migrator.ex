@@ -17,13 +17,35 @@ defmodule Cloak.Ecto.Migrator do
     end
   end
 
+  # Migrates every row, then raises if any failed. Each row runs in an
+  # unlinked task, so one failing row can't stop the others, nor crash the
+  # caller before it can say which rows failed.
   defp migrate_schema_with_data(repo, schema) do
     fields = cloak_fields(schema)
+    {:ok, supervisor} = Task.Supervisor.start_link()
 
-    repo
-    |> CursorStream.new(schema, 100)
-    |> Task.async_stream(&migrate_row(&1, repo, schema, fields))
-    |> Stream.run()
+    try do
+      failures =
+        supervisor
+        |> Task.Supervisor.async_stream_nolink(
+          CursorStream.new(repo, schema, 100),
+          fn id -> {id, migrate_row(id, repo, schema, fields)} end,
+          zip_input_on_exit: true
+        )
+        |> Enum.flat_map(fn
+          {:ok, {_id, {:ok, _result}}} -> []
+          {:ok, {id, {:error, reason}}} -> [{id, reason}]
+          {:exit, {id, reason}} -> [{id, reason}]
+        end)
+
+      if failures != [] do
+        raise Cloak.Ecto.MigrationError, schema: schema, failures: failures
+      end
+
+      :ok
+    after
+      Supervisor.stop(supervisor)
+    end
   end
 
   defp migrate_row(id, repo, schema, fields) do
@@ -40,9 +62,10 @@ defmodule Cloak.Ecto.Migrator do
           :noop
 
         row ->
-          row
-          |> force_changes(fields)
-          |> repo.update()
+          case row |> force_changes(fields) |> repo.update() do
+            {:ok, _row} -> :ok
+            {:error, changeset} -> repo.rollback(changeset)
+          end
       end
     end)
   end

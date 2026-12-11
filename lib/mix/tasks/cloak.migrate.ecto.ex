@@ -40,6 +40,11 @@ defmodule Mix.Tasks.Cloak.Migrate.Ecto do
   and written back as quickly as possible to reduce the amount of time the
   row is locked.
 
+  If a row fails, the task still migrates every other row, then raises
+  `Cloak.Ecto.MigrationError` listing the rows that failed. Those rows keep
+  their old cipher: fix the cause and run the task again before you retire
+  the old key.
+
   ## Warnings
 
   1. `mix cloak.migrate.ecto` works well with primary keys of the following

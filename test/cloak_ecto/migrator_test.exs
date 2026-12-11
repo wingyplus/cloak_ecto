@@ -2,12 +2,30 @@ defmodule Cloak.Ecto.MigratorTest do
   use Cloak.Ecto.DataCase
 
   import ExUnit.CaptureIO
+  import ExUnit.CaptureLog
 
   alias Cloak.Ecto.Migrator
   alias Cloak.Ecto.TestUser, as: User
   alias Cloak.Ecto.TestVault, as: Vault
 
   @email "test@email.com"
+
+  # Raises when it re-encrypts the plaintext "fail", to make one row fail.
+  defmodule FailingBinary do
+    use Cloak.Ecto.Binary, vault: Cloak.Ecto.TestVault
+
+    def before_encrypt("fail"), do: raise("cannot encrypt")
+    def before_encrypt(value), do: value
+  end
+
+  defmodule FailingUser do
+    use Ecto.Schema
+
+    schema "users" do
+      field(:email, FailingBinary)
+      timestamps(type: :utc_datetime)
+    end
+  end
 
   defp create_user(_) do
     for _ <- 1..200 do
@@ -92,6 +110,41 @@ defmodule Cloak.Ecto.MigratorTest do
           Migrator.migrate(Repo, invalid)
         end
       end
+    end
+  end
+
+  describe ".migrate/2 when a row fails" do
+    setup do
+      users = for email <- ["a@email.com", "fail", "b@email.com"], do: Factory.create_user(email)
+      [failing: Enum.at(users, 1), users: users]
+    end
+
+    test "migrates the other rows, then raises naming the failed row", context do
+      %{failing: failing, users: users} = context
+
+      log =
+        capture_log(fn ->
+          error =
+            assert_raise Cloak.Ecto.MigrationError, fn ->
+              Migrator.migrate(Repo, FailingUser)
+            end
+
+          assert error.schema == FailingUser
+          assert [{id, {%RuntimeError{message: "cannot encrypt"}, _stacktrace}}] = error.failures
+          assert id == failing.id
+          assert Exception.message(error) =~ "1 row(s) of #{inspect(FailingUser)}"
+          assert Exception.message(error) =~ "* #{failing.id}: cannot encrypt"
+        end)
+
+      assert log =~ "cannot encrypt"
+
+      for user <- users, user.id != failing.id do
+        email = Repo.one(from(u in "users", where: u.id == ^user.id, select: u.email))
+        assert {:ok, _plaintext} = decrypt(email, :default), "user #{user.id} was not migrated"
+      end
+
+      email = Repo.one(from(u in "users", where: u.id == ^failing.id, select: u.email))
+      assert {:ok, "fail"} = decrypt(email, :secondary), "the failed row changed"
     end
   end
 
