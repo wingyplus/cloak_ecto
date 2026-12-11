@@ -4,7 +4,7 @@ defmodule Cloak.Ecto.Migrator.CursorStream do
   # with an Ecto.Schema.
   #
   # By default, uses the primary key as the cursor. Users can specify a
-  # custom list of cursor fields using the Cloak.CustomCursor behaviour.
+  # custom list of cursor fields using the Cloak.Ecto.CustomCursor behaviour.
 
   import Ecto.Query
 

@@ -77,7 +77,7 @@ defmodule Cloak.Ecto.HMAC do
       user = Repo.get_by(User, email_hash: "user@email.com")
   """
 
-  @typedoc "HMAC algorithms supported by Cloak.Field.HMAC"
+  @typedoc "HMAC algorithms supported by Cloak.Ecto.HMAC"
   @type algorithms :: :md5 | :ripemd160 | :sha | :sha224 | :sha256 | :sha384 | :sha512
 
   @doc """
@@ -85,7 +85,7 @@ defmodule Cloak.Ecto.HMAC do
 
   ## Example
 
-      @impl Cloak.Fields.HMAC
+      @impl Cloak.Ecto.HMAC
       def init(config) do
         config = Keyword.merge(config, [
           algorithm: :sha512,

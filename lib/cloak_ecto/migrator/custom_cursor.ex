@@ -39,7 +39,7 @@ defmodule Cloak.Ecto.CustomCursor do
           # ...
         end
 
-        @impl Cloak.CustomCursor
+        @impl Cloak.Ecto.CustomCursor
         def __cloak_cursor_fields__ do
           [:sequential_id, :inserted_at]
         end
