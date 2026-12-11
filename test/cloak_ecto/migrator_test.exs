@@ -75,18 +75,22 @@ defmodule Cloak.Ecto.MigratorTest do
 
   describe ".migrate/2 with binary ids" do
     setup do
-      now = DateTime.utc_now()
+      now = DateTime.truncate(DateTime.utc_now(), :second)
       encrypted_title = Vault.encrypt!(@post_title, :secondary)
       encrypted_tags = Enum.map(@post_tags, &Vault.encrypt!(&1, :secondary))
 
+      # Spread the rows over 50 timestamps, so that a cursor which pages on
+      # :inserted_at as well as :id sees both ties and changes in time.
       posts =
-        for _ <- 1..500 do
+        for i <- 1..500 do
+          inserted_at = DateTime.add(now, rem(i, 50))
+
           %{
             title: encrypted_title,
             tags: encrypted_tags,
             comments: [%{author: "Daniel", body: "Comment"}],
-            inserted_at: now,
-            updated_at: now
+            inserted_at: inserted_at,
+            updated_at: inserted_at
           }
         end
 
@@ -125,6 +129,19 @@ defmodule Cloak.Ecto.MigratorTest do
         |> List.flatten()
 
       assert tags == @post_tags, "Not all tags were migrated!"
+    end
+
+    test "migrates every row when the cursor sorts by time first" do
+      Migrator.migrate(Repo, Cloak.Ecto.TestPostByTime)
+
+      titles =
+        "posts"
+        |> select([:title])
+        |> Repo.all()
+        |> Enum.map(&decrypt(&1.title, :default))
+
+      assert length(titles) == 500
+      assert Enum.uniq(titles) == [{:ok, @post_title}], "Not all titles were migrated!"
     end
   end
 

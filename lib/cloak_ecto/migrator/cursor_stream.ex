@@ -83,18 +83,29 @@ defmodule Cloak.Ecto.Migrator.CursorStream do
     end
   end
 
+  # Selects the rows that come after the cursor in the query's sort order,
+  # comparing the cursor fields as one tuple. For [a, b] that is:
+  #
+  #     a > ^a OR (a = ^a AND b > ^b)
+  #
+  # Filtering each field on its own (a > ^a AND b > ^b) would skip every row
+  # that sorts later on a but lower on b.
   defp query_by_cursor(config) do
-    Enum.reduce(config.cursor_fields, config.query, fn field, query ->
-      cursor_filter(query, field, config.schema.__schema__(:type, field), config.cursor[field])
-    end)
+    where(config.query, ^after_cursor(config.cursor_fields, config.cursor))
   end
 
-  defp cursor_filter(query, field, type, value)
-       when type in [:utc_datetime, :naive_datetime, :date, :time] do
-    where(query, [s], field(s, ^field) >= ^value)
+  defp after_cursor([field], cursor) do
+    value = cursor[field]
+    dynamic([s], field(s, ^field) > ^value)
   end
 
-  defp cursor_filter(query, field, _type, value) do
-    where(query, [s], field(s, ^field) > ^value)
+  defp after_cursor([field | rest], cursor) do
+    value = cursor[field]
+
+    dynamic(
+      [s],
+      field(s, ^field) > ^value or
+        (field(s, ^field) == ^value and ^after_cursor(rest, cursor))
+    )
   end
 end
