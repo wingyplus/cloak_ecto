@@ -1,6 +1,6 @@
 # Installing Cloak.Ecto
 
-This guide will walk you through installing `Cloak.Ecto` in your project.
+This guide will walk you through installing Cloak.Ecto in your project.
 
 ### Add the Dependency
 
@@ -144,4 +144,4 @@ You can query by the mirrored `_hash` fields:
     Repo.get_by(Accounts.User, email_hash: "test@example.com")
     # => %Accounts.User{email: "test@example.com", ...}
 
-And you're done! `Cloak.Ecto` is successfully installed.
+And you're done! Cloak.Ecto is successfully installed.
