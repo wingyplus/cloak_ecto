@@ -93,7 +93,7 @@ See our [troubleshooting guide](/guides/how_to/troubleshooting.md) for solutions
 ## Use Without Ecto
 
 If you want to use `Cloak` without Ecto, see
-[`cloak`](https://hex.pm/packages/cloak) instead.
+[`cloak`](https://github.com/wingyplus/cloak) instead.
 
 ## Local Development
 
