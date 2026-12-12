@@ -1,5 +1,15 @@
 defmodule Cloak.Ecto.Migrator do
-  @moduledoc false
+  @moduledoc """
+  Re-encrypts existing rows with the vault's default cipher.
+
+  This is what `mix cloak.migrate.ecto` runs for each configured schema. Call
+  it yourself when a Mix task doesn't fit, such as from a release, where Mix
+  isn't available:
+
+      Cloak.Ecto.Migrator.migrate(MyApp.Repo, MyApp.User)
+
+  See `mix cloak.migrate.ecto` for how rows are read, locked and written.
+  """
 
   import Ecto.Query
 
@@ -8,13 +18,46 @@ defmodule Cloak.Ecto.Migrator do
 
   @defaults [batch_size: 100, timeout: 5_000]
 
-  # Options:
-  #
-  #   * :batch_size - primary keys to read per query, default 100
-  #   * :max_concurrency - rows to migrate at once, default
-  #     System.schedulers_online/0
-  #   * :timeout - milliseconds, or :infinity, that one row may take before
-  #     it counts as failed, default 5_000
+  @doc """
+  Re-encrypts every row of `schema` in `repo` with the default cipher.
+
+  Only fields whose type is a Cloak type are rewritten. Each row is locked,
+  read and written back in its own transaction, several rows at a time.
+  Rows are visited in primary key order, or in the order the schema's
+  `Cloak.Ecto.CustomCursor` gives.
+
+  Returns `:ok` once every row is migrated. If some rows fail, every other
+  row is still migrated, then `Cloak.Ecto.MigrationError` is raised listing
+  the failed rows and their reasons. Those rows keep their old cipher, so
+  fix the cause and call this again before retiring the old key. Running it
+  again is safe: rows already on the default cipher are just rewritten.
+
+  Raises `ArgumentError` if `repo` is not an `Ecto.Repo`, `schema` is not an
+  `Ecto.Schema`, or an option is unknown or invalid.
+
+  ## Options
+
+    * `:batch_size` - how many primary keys to read per query. Defaults to
+      100.
+    * `:max_concurrency` - how many rows to migrate at once. Each one holds
+      a database connection, so keep this below the repo's `:pool_size`.
+      Defaults to `System.schedulers_online/0`.
+    * `:timeout` - how many milliseconds one row may take, including waiting
+      for its lock, before it counts as failed, or `:infinity`. Defaults to
+      5000.
+
+  ## Examples
+
+      Cloak.Ecto.Migrator.migrate(MyApp.Repo, MyApp.User)
+      #=> :ok
+
+      Cloak.Ecto.Migrator.migrate(MyApp.Repo, MyApp.User,
+        batch_size: 500,
+        max_concurrency: 4
+      )
+      #=> :ok
+  """
+  @spec migrate(module, module, keyword) :: :ok
   def migrate(repo, schema, opts \\ []) when is_atom(repo) and is_atom(schema) do
     validate(repo, schema)
     opts = validate_opts!(opts)
